@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 台北 5 天 4 夜親子自由行｜互動行程與地圖</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --primary: #0f4c5c;
+      --primary-light: #e3f2f6;
+      --accent: #e36414;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 14px rgba(15, 76, 92, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding-bottom: 48px;
+    }
+    header {
+      background: linear-gradient(135deg, #0f4c5c 0%, #1b6b80 100%);
+      color: #fff;
+      padding: 24px 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    header h1 { font-size: 1.45rem; margin-bottom: 6px; letter-spacing: 0.5px; }
+    header p { font-size: 0.9rem; opacity: 0.92; }
+    .quick-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .quick-links a {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.82rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.28);
+      transition: background 0.2s;
+    }
+    .quick-links a:hover { background: rgba(255,255,255,0.28); }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+    .filter-btn {
+      flex: 0 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    #map-card {
+      background: var(--card);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+    }
+    #map { height: 360px; width: 100%; }
+    .map-caption {
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+    }
+    .day-section {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .day-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .day-header h2 { font-size: 1.15rem; color: var(--primary); }
+    .day-badge {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .slot {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .slot:last-child { border-bottom: none; padding-bottom: 4px; }
+    .time {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+    .slot-title { font-weight: 700; font-size: 0.98rem; margin-bottom: 3px; }
+    .slot-desc { font-size: 0.88rem; color: #334155; }
+    .note {
+      margin-top: 6px;
+      background: #fff7ed;
+      border-left: 3px solid var(--accent);
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      color: #7c2d12;
+      border-radius: 4px;
+    }
+    .link-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .gmap-link {
+      display: inline-block;
+      font-size: 0.8rem;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      background: var(--primary-light);
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+    .gmap-link:hover { background: #cde8f0; }
+    .route-link {
+      display: inline-block;
+      font-size: 0.8rem;
+      color: #9a3412;
+      text-decoration: none;
+      font-weight: 600;
+      background: #ffedd5;
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+    .route-link:hover { background: #fed7aa; }
+    .updated-tag {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 24px;
+    }
+    @media (max-width: 600px) {
+      .slot { grid-template-columns: 1fr; gap: 4px; }
+      #map { height: 290px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>2026 台北 5 天 4 夜親子自由行</h1>
+  <p>12/22（二）晚 – 12/26（六）午｜2 大 1 小｜入住：天閣酒店台北復興館</p>
+  <div class="quick-links">
+    <a href="https://docs.google.com/spreadsheets/d/1CmVFt7y_urWhaqMjd_lhubYQAXYhfCyEDFTmNJceUiI/edit" target="_blank" rel="noopener noreferrer">📊 行程與記帳試算表</a>
+    <a href="https://www.google.com/maps/search/?api=1&query=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8" target="_blank" rel="noopener noreferrer">🏨 飯店導航</a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="filter-bar" id="filterBar">
+    <button class="filter-btn active" data-day="all">全部天數</button>
+    <button class="filter-btn" data-day="1">Day 1｜12/22 抵台</button>
+    <button class="filter-btn" data-day="2">Day 2｜12/23 飛機巷＆大稻埕</button>
+    <button class="filter-btn" data-day="3">Day 3｜12/24 故宮＆信義區</button>
+    <button class="filter-btn" data-day="4">Day 4｜12/25 鼎泰豐＆西門＆饒河</button>
+    <button class="filter-btn" data-day="5">Day 5｜12/26 伴手禮＆返港</button>
+  </div>
+
+  <div id="map-card">
+    <div id="map"></div>
+    <div class="map-caption" id="mapCaption">目前顯示：全部天數動線。點擊上方天數按鈕可篩選當日路線與標記。</div>
+  </div>
+
+  <!-- Day 1 -->
+  <section class="day-section" data-day="1">
+    <div class="day-header">
+      <h2>Day 1｜2026/12/22（二）抵達台北</h2>
+      <span class="day-badge">機場 → 復興北路</span>
+    </div>
+    <div class="slot">
+      <div class="time">21:00 - 22:30</div>
+      <div>
+        <div class="slot-title">臺灣桃園國際機場 → 天閣酒店台北復興館</div>
+        <div class="slot-desc">機捷直達車至台北車站 → 轉北門站綠線至南京復興站。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8" target="_blank" rel="noopener noreferrer">📍 飯店地圖</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E8%87%BA%E7%81%A3%E6%A1%83%E5%9C%92%E5%9C%8B%E9%9A%9B%E6%A9%9F%E5%A0%B4&destination=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 機場 → 飯店路線</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">22:30</div>
+      <div>
+        <div class="slot-title">遼寧街夜市（宵夜／逛街）</div>
+        <div class="slot-desc">從飯店步行約 5–8 分鐘即可抵達，輕鬆吃點熱食休息。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E9%81%BC%E5%AF%A7%E8%A1%97%E5%A4%9C%E5%B8%82" target="_blank" rel="noopener noreferrer">📍 遼寧街夜市</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8&destination=%E9%81%BC%E5%AF%A7%E8%A1%97%E5%A4%9C%E5%B8%82&travelmode=walking" target="_blank" rel="noopener noreferrer">🧭 飯店 → 遼寧街夜市</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Day 2 -->
+  <section class="day-section" data-day="2">
+    <div class="day-header">
+      <h2>Day 2｜2026/12/23（三）飛機巷、大稻埕與台北地下街</h2>
+      <span class="day-badge">松山 → 中山 → 大稻埕 → 北車</span>
+    </div>
+    <div class="slot">
+      <div class="time">10:00 - 11:30</div>
+      <div>
+        <div class="slot-title">松山飛機巷（濱江街 180 巷）</div>
+        <div class="slot-desc">近距離感受飛機起降，適合親子拍照。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E6%BF%B1%E6%B1%9F%E8%A1%97180%E5%B7%B7+%E6%9D%BE%E5%B1%B1%E9%A3%9B%E6%A9%9F%E5%B7%B7" target="_blank" rel="noopener noreferrer">📍 松山飛機巷</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8&destination=%E6%BF%B1%E6%B1%9F%E8%A1%97180%E5%B7%B7+%E6%9D%BE%E5%B1%B1%E9%A3%9B%E6%A9%9F%E5%B7%B7&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 飯店 → 飛機巷</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">12:00 - 13:30</div>
+      <div>
+        <div class="slot-title">午餐：天銅鐵板燒（中山區興安街）</div>
+        <div class="slot-desc">在地平價鐵板燒，交通方便。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E5%A4%A9%E9%8A%85%E9%90%B5%E6%9D%BF%E7%87%92+%E4%B8%AD%E5%B1%B1%E5%8D%80%E8%88%88%E5%AE%89%E8%A1%9766%E8%99%9F" target="_blank" rel="noopener noreferrer">📍 天銅鐵板燒</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E6%BF%B1%E6%B1%9F%E8%A1%97180%E5%B7%B7+%E6%9D%BE%E5%B1%B1%E9%A3%9B%E6%A9%9F%E5%B7%B7&destination=%E5%A4%A9%E9%8A%85%E9%90%B5%E6%9D%BF%E7%87%92+%E4%B8%AD%E5%B1%B1%E5%8D%80%E8%88%88%E5%AE%89%E8%A1%9766%E8%99%9F&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 飛機巷 → 天銅鐵板燒</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">14:15 - 15:45</div>
+      <div>
+        <div class="slot-title">下午茶／歇腳：永樂春風茶館（大稻埕）</div>
+        <div class="slot-desc">迪化街一段 82 號 2 樓，喝茶休息體驗老街氛圍。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E6%B0%B8%E6%A8%82%E6%98%A5%E9%A2%A8%E8%8C%B6%E9%A4%A8+%E8%BF%AA%E5%8C%96%E8%A1%97%E4%B8%80%E6%AE%B582%E8%99%9F" target="_blank" rel="noopener noreferrer">📍 永樂春風茶館</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%A4%A9%E9%8A%85%E9%90%B5%E6%9D%BF%E7%87%92+%E4%B8%AD%E5%B1%B1%E5%8D%80%E8%88%88%E5%AE%89%E8%A1%9766%E8%99%9F&destination=%E6%B0%B8%E6%A8%82%E6%98%A5%E9%A2%A8%E8%8C%B6%E9%A4%A8+%E8%BF%AA%E5%8C%96%E8%A1%97%E4%B8%80%E6%AE%B582%E8%99%9F&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 天銅 → 永樂春風茶館</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">16:15 - 18:15</div>
+      <div>
+        <div class="slot-title">台北地下街（Y 區）</div>
+        <div class="slot-desc">逛玩具、扭蛋、動漫周邊與電玩店。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E5%9C%B0%E4%B8%8B%E8%A1%97" target="_blank" rel="noopener noreferrer">📍 台北地下街</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E6%B0%B8%E6%A8%82%E6%98%A5%E9%A2%A8%E8%8C%B6%E9%A4%A8+%E8%BF%AA%E5%8C%96%E8%A1%97%E4%B8%80%E6%AE%B582%E8%99%9F&destination=%E5%8F%B0%E5%8C%97%E5%9C%B0%E4%B8%8B%E8%A1%97&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 茶館 → 台北地下街</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">18:30 - 20:30</div>
+      <div>
+        <div class="slot-title">晚餐：柒息地串燒居酒屋長安總店</div>
+        <div class="slot-desc">長安東路一段 46-1 號。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://maps.app.goo.gl/yvGzzA4Ka5D4ko477" target="_blank" rel="noopener noreferrer">📍 柒息地串燒</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%8F%B0%E5%8C%97%E5%9C%B0%E4%B8%8B%E8%A1%97&destination=%E6%9F%92%E6%81%AF%E5%9C%B0%E4%B8%B2%E7%87%92%E5%B1%85%E9%85%92%E5%B1%8B+%E9%95%B7%E5%AE%89%E6%9D%B1%E8%B7%AF%E4%B8%80%E6%AE%B546-1%E8%99%9F&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 地下街 → 柒息地</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E6%9F%92%E6%81%AF%E5%9C%B0%E4%B8%B2%E7%87%92%E5%B1%85%E9%85%92%E5%B1%8B+%E9%95%B7%E5%AE%89%E6%9D%B1%E8%B7%AF%E4%B8%80%E6%AE%B546-1%E8%99%9F&destination=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 柒息地 → 飯店</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Day 3 (Updated) -->
+  <section class="day-section" data-day="3">
+    <div class="day-header">
+      <h2>Day 3｜2026/12/24（四）故宮博物院＆信義商圈 <span class="updated-tag">已更新</span></h2>
+      <span class="day-badge">士林 → 信義區 → 寧夏</span>
+    </div>
+    <div class="slot">
+      <div class="time">09:30 - 12:00</div>
+      <div>
+        <div class="slot-title">國立故宮博物院</div>
+        <div class="slot-desc">從天閣酒店台北復興館搭文湖線至劍南路站轉公車 BR20（約 38 分鐘）。已移除原 DREAM PLAZA，改由上午從容逛故宮。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E5%9C%8B%E7%AB%8B%E6%95%85%E5%AE%AE%E5%8D%9A%E7%89%A9%E9%99%A2+%E5%8F%B0%E5%8C%97" target="_blank" rel="noopener noreferrer">📍 故宮地圖</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8&destination=%E5%9C%8B%E7%AB%8B%E6%95%85%E5%AE%AE%E5%8D%9A%E7%89%A9%E9%99%A2+%E5%8F%B0%E5%8C%97&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 飯店 → 故宮</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">12:30 - 14:00</div>
+      <div>
+        <div class="slot-title">午餐（士林／劍潭／中山一帶簡餐，或往信義區途中用餐）</div>
+        <div class="slot-desc">彈性用餐後前往信義商圈，避免小朋友體力透支。</div>
+        <div class="link-row">
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%9C%8B%E7%AB%8B%E6%95%85%E5%AE%AE%E5%8D%9A%E7%89%A9%E9%99%A2+%E5%8F%B0%E5%8C%97&destination=%E5%A3%AB%E6%9E%97%E5%A4%9C%E5%B8%82+%E5%8F%B0%E5%8C%97&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 故宮 → 士林一帶</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">14:30 - 16:00</div>
+      <div>
+        <div class="slot-title">新光三越 A11（SEGA Pop-up Store ＋ 寶可夢中心台北）</div>
+        <div class="slot-desc">從故宮搭公車 BL7 副線往信義區一帶約 1 小時左右（或搭計程車更省時）。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E6%96%B0%E5%85%89%E4%B8%89%E8%B6%8A%E5%8F%B0%E5%8C%97%E4%BF%A1%E7%BE%A9%E6%96%B0%E5%A4%A9%E5%9C%B0A11" target="_blank" rel="noopener noreferrer">📍 新光三越 A11</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%9C%8B%E7%AB%8B%E6%95%85%E5%AE%AE%E5%8D%9A%E7%89%A9%E9%99%A2+%E5%8F%B0%E5%8C%97&destination=%E6%96%B0%E5%85%89%E4%B8%89%E8%B6%8A%E5%8F%B0%E5%8C%97%E4%BF%A1%E7%BE%A9%E6%96%B0%E5%A4%A9%E5%9C%B0A11&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 故宮 → A11</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">16:15 - 17:45</div>
+      <div>
+        <div class="slot-title">鳥貴族 ATT 4 FUN 信義店（備選：慶城店）＆ 玩具備用點</div>
+        <div class="slot-desc">周邊可串 Hobby World、A8 玩具櫃位、A13、統一時代百貨。</div>
+        <div class="note">提醒：此時段需留意門市是否為空班或僅開放特定時段，建議以現場候位為主，必要時改去慶城店。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E9%B3%A5%E8%B2%B4%E6%97%8F+ATT+4+FUN+%E4%BF%A1%E7%BE%A9%E5%BA%97" target="_blank" rel="noopener noreferrer">📍 鳥貴族信義店</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E6%96%B0%E5%85%89%E4%B8%89%E8%B6%8A%E5%8F%B0%E5%8C%97%E4%BF%A1%E7%BE%A9%E6%96%B0%E5%A4%A9%E5%9C%B0A11&destination=%E9%B3%A5%E8%B2%B4%E6%97%8F+ATT+4+FUN+%E4%BF%A1%E7%BE%A9%E5%BA%97&travelmode=walking" target="_blank" rel="noopener noreferrer">🧭 A11 → 鳥貴族信義店</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E9%B3%A5%E8%B2%B4%E6%97%8F+ATT+4+FUN+%E4%BF%A1%E7%BE%A9%E5%BA%97&destination=%E9%B3%A5%E8%B2%B4%E6%97%8F+%E6%85%B6%E5%9F%8E%E5%BA%97&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 備選：信義 → 慶城店</a>
+          <a class="gmap-link" href="https://booking.menushop.tw/TB602" target="_blank" rel="noopener noreferrer">🔗 信義店預約</a>
+          <a class="gmap-link" href="https://booking.menushop.tw/TB604" target="_blank" rel="noopener noreferrer">🔗 慶城店預約</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">18:15 之後</div>
+      <div>
+        <div class="slot-title">寧夏夜市（晚餐／點心續攤）</div>
+        <div class="slot-desc">台北經典小吃夜市。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E5%AF%A7%E5%A4%8F%E5%A4%9C%E5%B8%82" target="_blank" rel="noopener noreferrer">📍 寧夏夜市</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E9%B3%A5%E8%B2%B4%E6%97%8F+ATT+4+FUN+%E4%BF%A1%E7%BE%A9%E5%BA%97&destination=%E5%AF%A7%E5%A4%8F%E5%A4%9C%E5%B8%82&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 鳥貴族 → 寧夏夜市</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%AF%A7%E5%A4%8F%E5%A4%9C%E5%B8%82&destination=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 寧夏夜市 → 飯店</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Day 4 -->
+  <section class="day-section" data-day="4">
+    <div class="day-header">
+      <h2>Day 4｜2026/12/25（五）鼎泰豐、西門町與饒河夜市</h2>
+      <span class="day-badge">復興 → 西門 → 松山</span>
+    </div>
+    <div class="slot">
+      <div class="time">10:30 - 12:30</div>
+      <div>
+        <div class="slot-title">鼎泰豐 復興店（SOGO 復興館 B2）</div>
+        <div class="slot-desc">建議提早抽號候位。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E9%BC%8E%E6%B3%B0%E8%B1%90+%E5%BE%A9%E8%88%88%E5%BA%97+SOGO" target="_blank" rel="noopener noreferrer">📍 鼎泰豐復興店</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8&destination=%E9%BC%8E%E6%B3%B0%E8%B1%90+%E5%BE%A9%E8%88%88%E5%BA%97+SOGO&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 飯店 → 鼎泰豐</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">13:30 - 17:30</div>
+      <div>
+        <div class="slot-title">萬年商業大樓 → 家樂福桂林店</div>
+        <div class="slot-desc">西門町逛玩具模型，下午可順吃八方雲集（萬華漢口店），最後到家樂福採買。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E8%90%AC%E5%B9%B4%E5%95%86%E6%A5%AD%E5%A4%A7%E6%A8%93+%E8%A5%BF%E9%96%80%E7%94%BA" target="_blank" rel="noopener noreferrer">📍 萬年商業大樓</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E9%BC%8E%E6%B3%B0%E8%B1%90+%E5%BE%A9%E8%88%88%E5%BA%97+SOGO&destination=%E8%90%AC%E5%B9%B4%E5%95%86%E6%A5%AD%E5%A4%A7%E6%A8%93+%E8%A5%BF%E9%96%80%E7%94%BA&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 鼎泰豐 → 萬年大樓</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E8%90%AC%E5%B9%B4%E5%95%86%E6%A5%AD%E5%A4%A7%E6%A8%93+%E8%A5%BF%E9%96%80%E7%94%BA&destination=%E5%AE%B6%E6%A8%82%E7%A6%8F+%E6%A1%82%E6%9E%97%E5%BA%97&travelmode=walking" target="_blank" rel="noopener noreferrer">🧭 萬年 → 家樂福桂林店</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">18:00 - 19:30</div>
+      <div>
+        <div class="slot-title">晚餐：大埔鐵板燒 松山八德店</div>
+        <div class="slot-desc">松山區八德路周邊用餐。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E5%A4%A7%E5%9F%94%E9%90%B5%E6%9D%BF%E7%87%92+%E6%9D%BE%E5%B1%B1%E5%85%AB%E5%BE%B7%E5%BA%97" target="_blank" rel="noopener noreferrer">📍 大埔鐵板燒</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%AE%B6%E6%A8%82%E7%A6%8F+%E6%A1%82%E6%9E%97%E5%BA%97&destination=%E5%A4%A7%E5%9F%94%E9%90%B5%E6%9D%BF%E7%87%92+%E6%9D%BE%E5%B1%B1%E5%85%AB%E5%BE%B7%E5%BA%97&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 家樂福 → 大埔鐵板燒</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">19:45</div>
+      <div>
+        <div class="slot-title">饒河街觀光夜市 ＋ 台灣人ㄟ脆皮鮮奶甜甜圈</div>
+        <div class="slot-desc">逛饒河夜市並品嚐脆皮鮮奶甜甜圈。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://maps.app.goo.gl/uXHbJ3r72f6AogLG9?g_st=ac" target="_blank" rel="noopener noreferrer">📍 饒河夜市甜甜圈</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%A4%A7%E5%9F%94%E9%90%B5%E6%9D%BF%E7%87%92+%E6%9D%BE%E5%B1%B1%E5%85%AB%E5%BE%B7%E5%BA%97&destination=%E9%A5%92%E6%B2%B3%E8%A1%97%E8%A7%80%E5%85%89%E5%A4%9C%E5%B8%82&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 大埔 → 饒河夜市</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E9%A5%92%E6%B2%B3%E8%A1%97%E8%A7%80%E5%85%89%E5%A4%9C%E5%B8%82&destination=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 饒河夜市 → 飯店</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Day 5 -->
+  <section class="day-section" data-day="5">
+    <div class="day-header">
+      <h2>Day 5｜2026/12/26（六）採買伴手禮＆返程</h2>
+      <span class="day-badge">松山 → 桃園機場</span>
+    </div>
+    <div class="slot">
+      <div class="time">09:00 - 10:30</div>
+      <div>
+        <div class="slot-title">佳德鳳梨酥 → 微熱山丘 民生公園門市</div>
+        <div class="slot-desc">一早採買伴手禮。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E4%BD%B3%E5%BE%B7%E7%B3%95%E9%A4%85" target="_blank" rel="noopener noreferrer">📍 佳德糕餅</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8&destination=%E4%BD%B3%E5%BE%B7%E7%B3%95%E9%A4%85&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 飯店 → 佳德</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E4%BD%B3%E5%BE%B7%E7%B3%95%E9%A4%85&destination=%E5%BE%AE%E7%86%B1%E5%B1%B1%E4%B8%98+%E6%B0%91%E7%94%9F%E5%85%AC%E5%9C%92%E9%96%80%E5%B8%82&travelmode=walking" target="_blank" rel="noopener noreferrer">🧭 佳德 → 微熱山丘</a>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">11:00 前出發</div>
+      <div>
+        <div class="slot-title">返天閣酒店取行李 → 桃園機場</div>
+        <div class="slot-desc">綠線轉機捷直達車前往臺灣桃園國際機場。</div>
+        <div class="link-row">
+          <a class="gmap-link" href="https://www.google.com/maps/search/?api=1&query=%E8%87%BA%E7%81%A3%E6%A1%83%E5%9C%92%E5%9C%8B%E9%9A%9B%E6%A9%9F%E5%A0%B4" target="_blank" rel="noopener noreferrer">📍 桃園機場</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%BE%AE%E7%86%B1%E5%B1%B1%E4%B8%98+%E6%B0%91%E7%94%9F%E5%85%AC%E5%9C%92%E9%96%80%E5%B8%82&destination=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 微熱山丘 → 飯店</a>
+          <a class="route-link" href="https://www.google.com/maps/dir/?api=1&origin=%E5%A4%A9%E9%96%A3%E9%85%92%E5%BA%97%E5%8F%B0%E5%8C%97%E5%BE%A9%E8%88%88%E9%A4%A8&destination=%E8%87%BA%E7%81%A3%E6%A1%83%E5%9C%92%E5%9C%8B%E9%9A%9B%E6%A9%9F%E5%A0%B4&travelmode=transit" target="_blank" rel="noopener noreferrer">🧭 飯店 → 桃園機場</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    已補回 Day 1–5 點與點之間 Google Maps 路線連結｜可直接上傳至 GitHub Pages 使用
+  </footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const routes = {
+    1: {
+      color: '#0f4c5c',
+      points: [
+        { name: '天閣酒店台北復興館', lat: 25.05369, lng: 121.54428 },
+        { name: '遼寧街夜市', lat: 25.05074, lng: 121.54229 }
+      ]
+    },
+    2: {
+      color: '#1d7874',
+      points: [
+        { name: '松山飛機巷', lat: 25.07257, lng: 121.55298 },
+        { name: '天銅鐵板燒', lat: 25.05660, lng: 121.54015 },
+        { name: '永樂春風茶館', lat: 25.05586, lng: 121.51013 },
+        { name: '台北地下街 (Y區)', lat: 25.04930, lng: 121.51460 },
+        { name: '柒息地串燒長安總店', lat: 25.04881, lng: 121.52562 }
+      ]
+    },
+    3: {
+      color: '#e36414',
+      points: [
+        { name: '天閣酒店台北復興館', lat: 25.05369, lng: 121.54428 },
+        { name: '國立故宮博物院', lat: 25.10236, lng: 121.54849 },
+        { name: '新光三越 A11', lat: 25.03660, lng: 121.56734 },
+        { name: '鳥貴族 ATT 4 FUN', lat: 25.03536, lng: 121.56600 },
+        { name: '寧夏夜市', lat: 25.05668, lng: 121.51536 }
+      ]
+    },
+    4: {
+      color: '#5f0f40',
+      points: [
+        { name: '鼎泰豐 復興店', lat: 25.04114, lng: 121.54325 },
+        { name: '萬年商業大樓', lat: 25.04425, lng: 121.50670 },
+        { name: '大埔鐵板燒 松山八德店', lat: 25.04945, lng: 121.57242 },
+        { name: '饒河街觀光夜市', lat: 25.05096, lng: 121.57762 }
+      ]
+    },
+    5: {
+      color: '#2b59c3',
+      points: [
+        { name: '佳德鳳梨酥', lat: 25.05128, lng: 121.56125 },
+        { name: '微熱山丘 民生公園', lat: 25.05892, lng: 121.56160 },
+        { name: '天閣酒店台北復興館', lat: 25.05369, lng: 121.54428 }
+      ]
+    }
+  };
+
+  const map = L.map('map').setView([25.056, 121.544], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const layerGroup = L.layerGroup().addTo(map);
+
+  function renderMap(selectedDay) {
+    layerGroup.clearLayers();
+    const bounds = [];
+    const daysToDraw = selectedDay === 'all' ? [1, 2, 3, 4, 5] : [Number(selectedDay)];
+
+    daysToDraw.forEach(day => {
+      const r = routes[day];
+      if (!r) return;
+      const latlngs = r.points.map(p => [p.lat, p.lng]);
+      L.polyline(latlngs, { color: r.color, weight: 4, opacity: 0.85 }).addTo(layerGroup);
+
+      r.points.forEach((p, idx) => {
+        const icon = L.divIcon({
+          className: 'custom-pin',
+          html: `<div style="background:${r.color};color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${idx + 1}</div>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+        L.marker([p.lat, p.lng], { icon })
+          .bindPopup(`<b>Day ${day} - #${idx + 1}</b><br>${p.name}`)
+          .addTo(layerGroup);
+        bounds.push([p.lat, p.lng]);
+      });
+    });
+
+    if (bounds.length > 0) {
+      map.fitBounds(bounds, { padding: [30, 30] });
+    }
+    const caption = document.getElementById('mapCaption');
+    caption.textContent = selectedDay === 'all'
+      ? '目前顯示：全部天數動線。點擊上方天數按鈕可篩選當日路線與標記。'
+      : `目前顯示：Day ${selectedDay} 路線（數字代表建議順序，點擊標記可看站點名稱）。`;
+  }
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const day = btn.dataset.day;
+      document.querySelectorAll('.day-section').forEach(sec => {
+        sec.style.display = (day === 'all' || sec.dataset.day === day) ? 'block' : 'none';
+      });
+      renderMap(day);
+    });
+  });
+
+  renderMap('all');
+</script>
+</body>
+</html>
